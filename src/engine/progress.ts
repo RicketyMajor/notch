@@ -21,6 +21,9 @@ export function progress(ex: Exercise, log: LogEntry[]): State {
       weight += m.inc
       verdict = 'up'
       reference = []
+    } else {
+      reference = reps
+      verdict = 'repeat'
     }
   }
   return { ...target(ex, weight, step), reference, verdict }

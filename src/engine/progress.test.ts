@@ -20,4 +20,14 @@ describe('double progression', () => {
     const s = progress(dbl, [at('2026-12-01', 60, 12, 12, 12)])
     expect(s).toMatchObject({ weight: 62.5, reps: 12, verdict: 'up', reference: [] })
   })
+
+  it('repeats the weight and keeps the reps as reference when a set falls short', () => {
+    const s = progress(dbl, [at('2026-12-01', 60, 12, 12, 11)])
+    expect(s).toMatchObject({ weight: 60, reps: 12, verdict: 'repeat', reference: [12, 12, 11] })
+  })
+
+  it('treats linear progression as rmin === rmax', () => {
+    const lin = ex({ kind: 'double', rmin: 10, rmax: 10, inc: 2.5 }, 40)
+    expect(progress(lin, [at('2026-12-01', 40, 10, 10, 10)]).weight).toBe(42.5)
+  })
 })
