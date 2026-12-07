@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest'
+import { progress } from './progress'
+import { DEFAULT_METHODS, type Exercise, type LogEntry, type Method } from './types'
+
+const ex = (method: Method, weight: number, step?: number): Exercise => ({
+  id: 'e', name: 'Press banca', method, sets: 3, rest: 120, start: { date: '2026-12-01', weight, step },
+})
+const at = (date: string, weight: number, ...reps: number[]): LogEntry => ({
+  date, exercise: 'e', sets: reps.map(r => ({ weight, reps: r })),
+})
+
+describe('double progression', () => {
+  const dbl = ex(DEFAULT_METHODS.double, 60)
+
+  it('targets the start weight at rmax when there is no log', () => {
+    expect(progress(dbl, [])).toEqual({ weight: 60, reps: 12, sets: 3, reference: [], verdict: undefined })
+  })
+
+  it('adds inc when every set reaches rmax', () => {
+    const s = progress(dbl, [at('2026-12-01', 60, 12, 12, 12)])
+    expect(s).toMatchObject({ weight: 62.5, reps: 12, verdict: 'up', reference: [] })
+  })
+})
