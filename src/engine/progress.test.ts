@@ -39,4 +39,15 @@ describe('double progression', () => {
   it('does not advance on a partial even if the done sets hit rmax', () => {
     expect(progress(dbl, [at('2026-12-01', 60, 12, 12)]).weight).toBe(60)
   })
+
+  it('ignores other exercises, empty entries and entries before start, and sorts by date', () => {
+    const log = [
+      at('2026-12-08', 62.5, 12, 12, 12),
+      { date: '2026-12-01', exercise: 'other', sets: [{ weight: 99, reps: 1 }] },
+      at('2026-11-20', 60, 12, 12, 12),
+      { date: '2026-12-03', exercise: 'e', sets: [] },
+      at('2026-12-01', 60, 12, 12, 12),
+    ]
+    expect(progress(dbl, log).weight).toBe(65)
+  })
 })
