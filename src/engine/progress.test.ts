@@ -50,4 +50,16 @@ describe('double progression', () => {
     ]
     expect(progress(dbl, log).weight).toBe(65)
   })
+
+  it('follows the weight actually lifted (last set) and resets the reference', () => {
+    const s = progress(dbl, [at('2026-12-01', 60, 9, 9, 9), at('2026-12-08', 62.5, 10, 10, 10)])
+    expect(s).toMatchObject({ weight: 62.5, verdict: 'repeat', reference: [10, 10, 10] })
+  })
+
+  it('recomputes everything after a corrected set', () => {
+    const before = [at('2026-12-01', 60, 12, 12, 12)]
+    const fixed = [at('2026-12-01', 60, 12, 12, 11)]
+    expect(progress(dbl, before).weight).toBe(62.5)
+    expect(progress(dbl, fixed).weight).toBe(60)
+  })
 })

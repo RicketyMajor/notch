@@ -25,6 +25,11 @@ export function progress(ex: Exercise, log: LogEntry[]): State {
     .filter(e => e.exercise === ex.id && e.date >= ex.start.date && e.sets.length > 0)
     .sort((a, b) => a.date.localeCompare(b.date))
   for (const e of entries) {
+    const real = e.sets[e.sets.length - 1].weight
+    if (real !== weight) {
+      weight = real
+      reference = []
+    }
     const t = target(ex, weight, step)
     const reps = e.sets.map(s => s.reps)
     verdict = undefined
