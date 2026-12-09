@@ -30,4 +30,13 @@ describe('double progression', () => {
     const lin = ex({ kind: 'double', rmin: 10, rmax: 10, inc: 2.5 }, 40)
     expect(progress(lin, [at('2026-12-01', 40, 10, 10, 10)]).weight).toBe(42.5)
   })
+
+  it('never advances on a partial and merges the reference set by set', () => {
+    const s = progress(dbl, [at('2026-12-01', 60, 10, 9, 8), at('2026-12-08', 60, 11, 10)])
+    expect(s).toMatchObject({ weight: 60, verdict: undefined, reference: [11, 10, 8] })
+  })
+
+  it('does not advance on a partial even if the done sets hit rmax', () => {
+    expect(progress(dbl, [at('2026-12-01', 60, 12, 12)]).weight).toBe(60)
+  })
 })
