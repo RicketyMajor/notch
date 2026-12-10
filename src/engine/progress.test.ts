@@ -63,3 +63,25 @@ describe('double progression', () => {
     expect(progress(dbl, fixed).weight).toBe(60)
   })
 })
+
+describe('tarraco', () => {
+  const tar = ex(DEFAULT_METHODS.tarraco, 60)
+
+  it('starts at step 0: 12 reps x 3 sets at the base', () => {
+    expect(progress(tar, [])).toMatchObject({ weight: 60, reps: 12, sets: 3, step: 0 })
+  })
+
+  it('moves to the next step, +stepInc, when the step is complete', () => {
+    expect(progress(tar, [at('2026-12-01', 60, 12, 12, 12)]))
+      .toMatchObject({ weight: 70, reps: 8, sets: 3, step: 1, verdict: 'up' })
+  })
+
+  it('repeats the step when a set falls short', () => {
+    expect(progress(tar, [at('2026-12-01', 60, 12, 12, 10)]))
+      .toMatchObject({ weight: 60, reps: 12, step: 0, verdict: 'repeat', reference: [12, 12, 10] })
+  })
+
+  it('starts at the given step', () => {
+    expect(progress(ex(DEFAULT_METHODS.tarraco, 80, 2), [])).toMatchObject({ weight: 80, reps: 5, sets: 3, step: 2 })
+  })
+})
