@@ -84,4 +84,23 @@ describe('tarraco', () => {
   it('starts at the given step', () => {
     expect(progress(ex(DEFAULT_METHODS.tarraco, 80, 2), [])).toMatchObject({ weight: 80, reps: 5, sets: 3, step: 2 })
   })
+
+  it('after the PR restarts the cycle at base + cycleInc', () => {
+    const pr = ex(DEFAULT_METHODS.tarraco, 100, 4)
+    expect(progress(pr, [])).toMatchObject({ weight: 100, reps: 1, sets: 1, step: 4 })
+    expect(progress(pr, [at('2026-12-01', 100, 1)]))
+      .toMatchObject({ weight: 65, reps: 12, sets: 3, step: 0, verdict: 'pr' })
+  })
+
+  it('walks a whole cycle', () => {
+    const log = [
+      at('2026-12-01', 60, 12, 12, 12), at('2026-12-08', 70, 8, 8, 8), at('2026-12-15', 80, 5, 5, 5),
+      at('2026-12-22', 90, 2, 2, 2), at('2026-12-29', 100, 1),
+    ]
+    expect(progress(tar, log)).toMatchObject({ weight: 65, reps: 12, step: 0, verdict: 'pr' })
+  })
+
+  it('clamps a start step beyond the steps list', () => {
+    expect(progress(ex(DEFAULT_METHODS.tarraco, 100, 9), []).step).toBe(4)
+  })
 })

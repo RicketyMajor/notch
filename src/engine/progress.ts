@@ -18,7 +18,7 @@ function mergeMax(ref: (number | null)[], reps: number[]): (number | null)[] {
 export function progress(ex: Exercise, log: LogEntry[]): State {
   const m = ex.method
   let weight = ex.start.weight
-  let step = m.kind === 'tarraco' ? (ex.start.step ?? 0) : 0
+  let step = m.kind === 'tarraco' ? Math.min(ex.start.step ?? 0, m.steps.length - 1) : 0
   let reference: (number | null)[] = []
   let verdict: Verdict | undefined
   const entries = log
@@ -43,11 +43,17 @@ export function progress(ex: Exercise, log: LogEntry[]): State {
       continue
     }
     reference = []
-    verdict = 'up'
-    if (m.kind !== 'tarraco') weight += m.inc
-    else {
+    if (m.kind !== 'tarraco') {
+      weight += m.inc
+      verdict = 'up'
+    } else if (step < m.steps.length - 1) {
       step++
       weight += m.stepInc
+      verdict = 'up'
+    } else {
+      weight += m.cycleInc - step * m.stepInc
+      step = 0
+      verdict = 'pr'
     }
   }
   return { ...target(ex, weight, step), reference, verdict }
