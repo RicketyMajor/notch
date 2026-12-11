@@ -104,3 +104,15 @@ describe('tarraco', () => {
     expect(progress(ex(DEFAULT_METHODS.tarraco, 100, 9), []).step).toBe(4)
   })
 })
+
+describe('bilbo', () => {
+  const bil = ex(DEFAULT_METHODS.bilbo, 50)
+
+  it('is one set aiming above the threshold', () => {
+    expect(progress(bil, [])).toMatchObject({ weight: 50, reps: 16, sets: 1 })
+  })
+
+  it('adds inc while reps stay above the threshold', () => {
+    expect(progress(bil, [at('2026-12-01', 50, 20)])).toMatchObject({ weight: 52.5, verdict: 'up' })
+  })
+})
