@@ -115,4 +115,9 @@ describe('bilbo', () => {
   it('adds inc while reps stay above the threshold', () => {
     expect(progress(bil, [at('2026-12-01', 50, 20)])).toMatchObject({ weight: 52.5, verdict: 'up' })
   })
+
+  it('ends the cycle at the threshold and goes back to the start weight', () => {
+    const log = [at('2026-12-01', 50, 20), at('2026-12-04', 52.5, 15)]
+    expect(progress(bil, log)).toMatchObject({ weight: 50, verdict: 'cycle-end', reference: [] })
+  })
 })

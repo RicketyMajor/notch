@@ -38,8 +38,14 @@ export function progress(ex: Exercise, log: LogEntry[]): State {
       continue
     }
     if (!reps.slice(0, t.sets).every(r => r >= t.reps)) {
-      reference = reps
-      verdict = 'repeat'
+      if (m.kind === 'bilbo') {
+        weight = ex.start.weight
+        reference = []
+        verdict = 'cycle-end'
+      } else {
+        reference = reps
+        verdict = 'repeat'
+      }
       continue
     }
     reference = []
