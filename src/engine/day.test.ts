@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, trainingDate, weekdayOf } from './day'
+import { addDays, nextTrainingDay, trainingDate, weekdayOf } from './day'
+import { DEFAULT_METHODS, type Data } from './types'
+
+const data = (): Data => ({
+  version: 1,
+  exercises: {
+    a: { id: 'a', name: 'A', method: DEFAULT_METHODS.double, sets: 3, rest: 60, start: { date: '2026-12-01', weight: 20 } },
+    b: { id: 'b', name: 'B', method: DEFAULT_METHODS.double, sets: 2, rest: 60, start: { date: '2026-12-01', weight: 20 } },
+  },
+  week: Array.from({ length: 7 }, (_, i) => ({
+    name: i === 1 ? 'Pecho' : i === 3 ? 'Pierna' : '',
+    exercises: i === 1 ? ['a', 'b'] : i === 3 ? ['b'] : [],
+  })),
+  log: [],
+})
 
 describe('dates', () => {
   it('counts 01:30 as the previous training day', () => {
@@ -9,5 +23,9 @@ describe('dates', () => {
   it('knows the weekday and adds days across months', () => {
     expect(weekdayOf('2026-12-07')).toBe(1) // lunes
     expect(addDays('2026-12-30', 3)).toBe('2027-01-02')
+  })
+  it('finds the next day with exercises', () => {
+    expect(nextTrainingDay(data(), '2026-12-07')).toEqual({ date: '2026-12-09', day: data().week[3] })
+    expect(nextTrainingDay({ ...data(), week: data().week.map(d => ({ ...d, exercises: [] })) }, '2026-12-07')).toBeNull()
   })
 })
