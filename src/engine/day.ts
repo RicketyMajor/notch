@@ -1,4 +1,5 @@
-import type { Data, Day, Weekday } from './types'
+import { progress } from './progress'
+import type { Data, Day, Exercise, LogEntry, Weekday } from './types'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 export const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -19,3 +20,15 @@ export function nextTrainingDay(data: Data, date: string): { date: string; day: 
   }
   return null
 }
+
+export const entryOf = (log: LogEntry[], date: string, id: string) =>
+  log.find(e => e.date === date && e.exercise === id)
+
+export const todayTarget = (ex: Exercise, log: LogEntry[], date: string) =>
+  progress(ex, log.filter(e => e.date < date))
+
+export const isDone = (data: Data, date: string, id: string) =>
+  (entryOf(data.log, date, id)?.sets.length ?? 0) >= todayTarget(data.exercises[id], data.log, date).sets
+
+export const currentExercise = (data: Data, date: string, order: string[]) =>
+  order.find(id => !isDone(data, date, id)) ?? null

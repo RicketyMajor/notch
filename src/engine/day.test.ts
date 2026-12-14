@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, nextTrainingDay, trainingDate, weekdayOf } from './day'
+import { addDays, currentExercise, nextTrainingDay, todayTarget, trainingDate, weekdayOf } from './day'
 import { DEFAULT_METHODS, type Data } from './types'
 
 const data = (): Data => ({
@@ -27,5 +27,32 @@ describe('dates', () => {
   it('finds the next day with exercises', () => {
     expect(nextTrainingDay(data(), '2026-12-07')).toEqual({ date: '2026-12-09', day: data().week[3] })
     expect(nextTrainingDay({ ...data(), week: data().week.map(d => ({ ...d, exercises: [] })) }, '2026-12-07')).toBeNull()
+  })
+})
+
+describe('queue', () => {
+  const sets = (n: number) => Array.from({ length: n }, () => ({ weight: 20, reps: 12 }))
+
+  it('current is the first exercise in order not done today', () => {
+    const d = data()
+    expect(currentExercise(d, '2026-12-07', ['a', 'b'])).toBe('a')
+    d.log.push({ date: '2026-12-07', exercise: 'a', sets: sets(3) })
+    expect(currentExercise(d, '2026-12-07', ['a', 'b'])).toBe('b')
+    expect(currentExercise(d, '2026-12-07', ['b', 'a'])).toBe('b')
+    d.log.push({ date: '2026-12-07', exercise: 'b', sets: sets(2) })
+    expect(currentExercise(d, '2026-12-07', ['a', 'b'])).toBeNull()
+  })
+
+  it('a partial exercise is still current', () => {
+    const d = data()
+    d.log.push({ date: '2026-12-07', exercise: 'a', sets: sets(2) })
+    expect(currentExercise(d, '2026-12-07', ['a', 'b'])).toBe('a')
+  })
+
+  it("today's target ignores today's own sets", () => {
+    const d = data()
+    d.log.push({ date: '2026-12-07', exercise: 'a', sets: sets(3) })
+    expect(todayTarget(d.exercises.a, d.log, '2026-12-07').weight).toBe(20)
+    expect(todayTarget(d.exercises.a, d.log, '2026-12-08').weight).toBe(22.5)
   })
 })
