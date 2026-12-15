@@ -1,4 +1,4 @@
-import type { Data } from './engine/types'
+import type { Data, SetLog } from './engine/types'
 
 const KEY = 'notch'
 export const emptyData = (): Data => ({
@@ -13,3 +13,16 @@ export function load(s: Storage = localStorage): Data {
   return raw ? JSON.parse(raw) : emptyData()
 }
 export const save = (d: Data, s: Storage = localStorage) => s.setItem(KEY, JSON.stringify(d))
+
+export function logSet(d: Data, date: string, exercise: string, set: SetLog): Data {
+  const i = d.log.findIndex(e => e.date === date && e.exercise === exercise)
+  if (i < 0) return { ...d, log: [...d.log, { date, exercise, sets: [set] }] }
+  return { ...d, log: d.log.map((e, j) => (j === i ? { ...e, sets: [...e.sets, set] } : e)) }
+}
+
+export const editSet = (d: Data, date: string, exercise: string, index: number, set: SetLog): Data => ({
+  ...d,
+  log: d.log.map(e =>
+    e.date === date && e.exercise === exercise ? { ...e, sets: e.sets.map((s, k) => (k === index ? set : s)) } : e,
+  ),
+})
