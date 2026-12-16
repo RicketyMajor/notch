@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { editSet, emptyData, load, logSet, save } from './store'
+import { DEFAULT_METHODS } from './engine/types'
+import { editSet, emptyData, load, logSet, putDay, putExercise, save } from './store'
 
 const mem = () => {
   const m = new Map<string, string>()
@@ -33,4 +34,14 @@ it('corrects one set', () => {
   const fixed = editSet(d, '2026-12-07', 'a', 1, { weight: 60, reps: 12 })
   expect(fixed.log[0].sets).toEqual([{ weight: 60, reps: 12 }, { weight: 60, reps: 12 }])
   expect(d.log[0].sets[1].reps).toBe(11)
+})
+
+it('puts exercises and days without mutating', () => {
+  const d0 = emptyData()
+  const ex = { id: 'a', name: 'A', method: DEFAULT_METHODS.double, sets: 3, rest: 60, start: { date: '2026-12-01', weight: 20 } }
+  const d1 = putDay(putExercise(d0, ex), 1, { name: 'Pecho', exercises: ['a'] })
+  expect(d1.exercises.a).toBe(ex)
+  expect(d1.week[1]).toEqual({ name: 'Pecho', exercises: ['a'] })
+  expect(d1.week[2]).toBe(d0.week[2])
+  expect(d0).toEqual(emptyData())
 })

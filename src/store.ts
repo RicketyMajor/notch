@@ -1,4 +1,4 @@
-import type { Data, SetLog } from './engine/types'
+import type { Data, Day, Exercise, SetLog } from './engine/types'
 
 const KEY = 'notch'
 export const emptyData = (): Data => ({
@@ -25,4 +25,10 @@ export const editSet = (d: Data, date: string, exercise: string, index: number, 
   log: d.log.map(e =>
     e.date === date && e.exercise === exercise ? { ...e, sets: e.sets.map((s, k) => (k === index ? set : s)) } : e,
   ),
+})
+
+export const putExercise = (d: Data, ex: Exercise): Data => ({ ...d, exercises: { ...d.exercises, [ex.id]: ex } })
+export const putDay = (d: Data, weekday: number, day: Day): Data => ({
+  ...d,
+  week: d.week.map((x, i) => (i === weekday ? day : x)),
 })
