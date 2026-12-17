@@ -1,0 +1,6 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; --accent: #c6f432; }
+body { margin: 0; background: #111; color: #eee; }
+nav { display: flex; gap: .25rem; padding: .5rem; }
+nav button[aria-current='true'] { color: var(--accent); }
+main { padding: 1rem; }
+button { font: inherit; min-height: 48px; }
