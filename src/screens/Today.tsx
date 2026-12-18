@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks'
 import type { ScreenProps } from '../app'
 import { currentExercise, entryOf, todayTarget, weekdayOf } from '../engine/day'
-import { fmt, methodLabel, WEEKDAYS } from '../engine/text'
+import { progress } from '../engine/progress'
+import { fmt, methodLabel, verdictText, WEEKDAYS } from '../engine/text'
 import { logSet } from '../store'
 
 export function Today({ data, setData, date }: ScreenProps) {
@@ -9,8 +10,15 @@ export function Today({ data, setData, date }: ScreenProps) {
   const day = data.week[wd]
   const [order] = useState(day.exercises)
   const [reps, setReps] = useState<number | null>(null)
+  const [verdict, setVerdict] = useState<string | null>(null)
 
   const id = currentExercise(data, date, order)
+  if (verdict) return (
+    <section class="center">
+      <p class="verdict">{verdict}</p>
+      <button class="go" onClick={() => setVerdict(null)}>Siguiente</button>
+    </section>
+  )
   if (!id) return <section class="center"><h1>Listo por hoy</h1></section>
 
   const ex = data.exercises[id]
@@ -22,8 +30,10 @@ export function Today({ data, setData, date }: ScreenProps) {
   const doneCount = order.filter(x => currentExercise(data, date, [x]) === null).length
 
   function confirm() {
-    setData(logSet(data, date, id!, { weight: w, reps: r }))
+    const d = logSet(data, date, id!, { weight: w, reps: r })
+    setData(d)
     setReps(null)
+    if (sets.length + 1 >= t.sets) setVerdict(`${ex.name}: ${verdictText(progress(ex, d.log))}`)
   }
 
   return (
