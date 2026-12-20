@@ -12,12 +12,23 @@ export function Today({ data, setData, date }: ScreenProps) {
   const [reps, setReps] = useState<number | null>(null)
   const [verdict, setVerdict] = useState<string | null>(null)
   const [editing, setEditing] = useState<number | null>(null) // serie que se corrige
+  const [focus, setFocus] = useState<string | null>(null) // ejercicio terminado que se vuelve a abrir
+  const [lastId, setLastId] = useState<string | null>(null) // último ejercicio terminado
 
-  const id = currentExercise(data, date, order)
+  function fixLast() {
+    const s = entryOf(data.log, date, lastId!)!.sets
+    setFocus(lastId)
+    setEditing(s.length - 1)
+    setReps(null)
+    setVerdict(null)
+  }
+
+  const id = focus ?? currentExercise(data, date, order)
   if (verdict) return (
     <section class="center">
       <p class="verdict">{verdict}</p>
       <button class="go" onClick={() => setVerdict(null)}>Siguiente</button>
+      <button onClick={fixLast}>Corregir última serie</button>
     </section>
   )
   if (!id) return <section class="center"><h1>Listo por hoy</h1></section>
@@ -37,14 +48,22 @@ export function Today({ data, setData, date }: ScreenProps) {
 
   function confirm() {
     if (editing !== null) {
-      setData(editSet(data, date, id!, editing, { weight: w, reps: r }))
+      const d = editSet(data, date, id!, editing, { weight: w, reps: r })
+      setData(d)
       reset()
+      if (focus) {
+        setFocus(null)
+        setVerdict(`${ex.name}: ${verdictText(progress(ex, d.log))}`)
+      }
       return
     }
     const d = logSet(data, date, id!, { weight: w, reps: r })
     setData(d)
     reset()
-    if (sets.length + 1 >= t.sets) setVerdict(`${ex.name}: ${verdictText(progress(ex, d.log))}`)
+    if (sets.length + 1 >= t.sets) {
+      setLastId(id)
+      setVerdict(`${ex.name}: ${verdictText(progress(ex, d.log))}`)
+    }
   }
 
   function skip() {
