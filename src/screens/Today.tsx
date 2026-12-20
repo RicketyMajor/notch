@@ -3,7 +3,7 @@ import type { ScreenProps } from '../app'
 import { currentExercise, entryOf, todayTarget, weekdayOf } from '../engine/day'
 import { progress } from '../engine/progress'
 import { fmt, methodLabel, verdictText, WEEKDAYS } from '../engine/text'
-import { logSet } from '../store'
+import { editSet, logSet } from '../store'
 
 export function Today({ data, setData, date }: ScreenProps) {
   const wd = weekdayOf(date)
@@ -11,6 +11,7 @@ export function Today({ data, setData, date }: ScreenProps) {
   const [order, setOrder] = useState(day.exercises)
   const [reps, setReps] = useState<number | null>(null)
   const [verdict, setVerdict] = useState<string | null>(null)
+  const [editing, setEditing] = useState<number | null>(null) // serie que se corrige
 
   const id = currentExercise(data, date, order)
   if (verdict) return (
@@ -25,20 +26,30 @@ export function Today({ data, setData, date }: ScreenProps) {
   const t = todayTarget(ex, data.log, date)
   const sets = entryOf(data.log, date, id)?.sets ?? []
   const w = sets.at(-1)?.weight ?? t.weight
-  const k = sets.length
-  const r = reps ?? t.reps
+  const k = editing ?? sets.length
+  const r = reps ?? (editing !== null ? sets[editing].reps : t.reps)
   const doneCount = order.filter(x => currentExercise(data, date, [x]) === null).length
 
+  function reset() {
+    setReps(null)
+    setEditing(null)
+  }
+
   function confirm() {
+    if (editing !== null) {
+      setData(editSet(data, date, id!, editing, { weight: w, reps: r }))
+      reset()
+      return
+    }
     const d = logSet(data, date, id!, { weight: w, reps: r })
     setData(d)
-    setReps(null)
+    reset()
     if (sets.length + 1 >= t.sets) setVerdict(`${ex.name}: ${verdictText(progress(ex, d.log))}`)
   }
 
   function skip() {
     setOrder([...order.filter(x => x !== id), id!])
-    setReps(null)
+    reset()
   }
 
   return (
@@ -51,7 +62,7 @@ export function Today({ data, setData, date }: ScreenProps) {
       <p class="method">{methodLabel(ex, t)}</p>
       <p class="weight">{fmt(w)} kg</p>
       <p class="set">
-        Serie {k + 1} de {t.sets}
+        {editing !== null ? `Corrigiendo serie ${k + 1}` : `Serie ${k + 1} de ${t.sets}`}
         {t.reference[k] != null && <span> · vez pasada: {t.reference[k]}</span>}
       </p>
       <div class="stepper">
@@ -62,7 +73,14 @@ export function Today({ data, setData, date }: ScreenProps) {
       <button class="go" onClick={confirm}>✓ listo</button>
       <ol class="chips">
         {Array.from({ length: t.sets }, (_, i) => (
-          <li>S{i + 1} {sets[i]?.reps ?? '__'}</li>
+          <li>
+            <button disabled={i >= sets.length} onClick={() => {
+                setEditing(i)
+                setReps(null)
+              }}>
+              S{i + 1} {sets[i]?.reps ?? '__'}
+            </button>
+          </li>
         ))}
       </ol>
       <button class="skip" onClick={skip}>Saltar</button>
