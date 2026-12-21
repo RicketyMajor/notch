@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import type { ScreenProps } from '../app'
-import { currentExercise, entryOf, todayTarget, weekdayOf } from '../engine/day'
+import { currentExercise, entryOf, nextTrainingDay, todayTarget, weekdayOf } from '../engine/day'
 import { progress } from '../engine/progress'
 import { methodLabel, verdictText, WEEKDAYS } from '../engine/text'
 import { editSet, logSet } from '../store'
@@ -15,6 +15,15 @@ export function Today({ data, setData, date }: ScreenProps) {
   const [editing, setEditing] = useState<number | null>(null) // serie que se corrige
   const [focus, setFocus] = useState<string | null>(null) // ejercicio terminado que se vuelve a abrir
   const [lastId, setLastId] = useState<string | null>(null) // último ejercicio terminado
+
+  const next = nextTrainingDay(data, date)
+  const upcoming = next ? `${WEEKDAYS[weekdayOf(next.date)].toLowerCase()}: ${next.day.name}` : '—'
+  if (!day.exercises.length) return (
+    <section class="center">
+      <h1>Hoy descansas</h1>
+      <p>Próximo: {upcoming}</p>
+    </section>
+  )
 
   function fixLast() {
     const s = entryOf(data.log, date, lastId!)!.sets
@@ -32,7 +41,12 @@ export function Today({ data, setData, date }: ScreenProps) {
       <button onClick={fixLast}>Corregir última serie</button>
     </section>
   )
-  if (!id) return <section class="center"><h1>Listo por hoy</h1></section>
+  if (!id) return (
+    <section class="center">
+      <h1>Listo por hoy</h1>
+      <p>Nos vemos el {upcoming}</p>
+    </section>
+  )
 
   const ex = data.exercises[id]
   const t = todayTarget(ex, data.log, date)
