@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks'
 import type { ScreenProps } from '../app'
 import { currentExercise, entryOf, todayTarget, weekdayOf } from '../engine/day'
 import { progress } from '../engine/progress'
-import { fmt, methodLabel, verdictText, WEEKDAYS } from '../engine/text'
+import { methodLabel, verdictText, WEEKDAYS } from '../engine/text'
 import { editSet, logSet } from '../store'
 
 export function Today({ data, setData, date }: ScreenProps) {
@@ -10,6 +10,7 @@ export function Today({ data, setData, date }: ScreenProps) {
   const day = data.week[wd]
   const [order, setOrder] = useState(day.exercises)
   const [reps, setReps] = useState<number | null>(null)
+  const [weight, setWeight] = useState<number | null>(null) // peso de hoy, si se cambió
   const [verdict, setVerdict] = useState<string | null>(null)
   const [editing, setEditing] = useState<number | null>(null) // serie que se corrige
   const [focus, setFocus] = useState<string | null>(null) // ejercicio terminado que se vuelve a abrir
@@ -36,7 +37,7 @@ export function Today({ data, setData, date }: ScreenProps) {
   const ex = data.exercises[id]
   const t = todayTarget(ex, data.log, date)
   const sets = entryOf(data.log, date, id)?.sets ?? []
-  const w = sets.at(-1)?.weight ?? t.weight
+  const w = weight ?? sets.at(-1)?.weight ?? t.weight
   const k = editing ?? sets.length
   const r = reps ?? (editing !== null ? sets[editing].reps : t.reps)
   const doneCount = order.filter(x => currentExercise(data, date, [x]) === null).length
@@ -61,6 +62,7 @@ export function Today({ data, setData, date }: ScreenProps) {
     setData(d)
     reset()
     if (sets.length + 1 >= t.sets) {
+      setWeight(null)
       setLastId(id)
       setVerdict(`${ex.name}: ${verdictText(progress(ex, d.log))}`)
     }
@@ -68,6 +70,7 @@ export function Today({ data, setData, date }: ScreenProps) {
 
   function skip() {
     setOrder([...order.filter(x => x !== id), id!])
+    setWeight(null)
     reset()
   }
 
@@ -79,7 +82,16 @@ export function Today({ data, setData, date }: ScreenProps) {
       </header>
       <h1>{ex.name}</h1>
       <p class="method">{methodLabel(ex, t)}</p>
-      <p class="weight">{fmt(w)} kg</p>
+      <label class="weight">
+        <input
+          type="number"
+          inputMode="decimal"
+          step="0.5"
+          value={w}
+          onChange={e => setWeight(Number(e.currentTarget.value))}
+        />{' '}
+        kg
+      </label>
       <p class="set">
         {editing !== null ? `Corrigiendo serie ${k + 1}` : `Serie ${k + 1} de ${t.sets}`}
         {t.reference[k] != null && <span> · vez pasada: {t.reference[k]}</span>}
