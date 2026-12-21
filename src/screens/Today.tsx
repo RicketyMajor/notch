@@ -1,9 +1,10 @@
-import { useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
 import type { ScreenProps } from '../app'
 import { currentExercise, entryOf, nextTrainingDay, todayTarget, weekdayOf } from '../engine/day'
 import { progress } from '../engine/progress'
 import { methodLabel, verdictText, WEEKDAYS } from '../engine/text'
 import { editSet, logSet } from '../store'
+import { cancelRest, startRest } from '../timer'
 
 export function Today({ data, setData, date }: ScreenProps) {
   const wd = weekdayOf(date)
@@ -15,6 +16,7 @@ export function Today({ data, setData, date }: ScreenProps) {
   const [editing, setEditing] = useState<number | null>(null) // serie que se corrige
   const [focus, setFocus] = useState<string | null>(null) // ejercicio terminado que se vuelve a abrir
   const [lastId, setLastId] = useState<string | null>(null) // último ejercicio terminado
+  const [restEnd, setRestEnd] = useState(0)
 
   const next = nextTrainingDay(data, date)
   const upcoming = next ? `${WEEKDAYS[weekdayOf(next.date)].toLowerCase()}: ${next.day.name}` : '—'
@@ -34,9 +36,19 @@ export function Today({ data, setData, date }: ScreenProps) {
   }
 
   const id = focus ?? currentExercise(data, date, order)
+  const rest = (
+    <Rest
+      end={restEnd}
+      onSkip={() => {
+        cancelRest()
+        setRestEnd(0)
+      }}
+    />
+  )
   if (verdict) return (
     <section class="center">
       <p class="verdict">{verdict}</p>
+      {rest}
       <button class="go" onClick={() => setVerdict(null)}>Siguiente</button>
       <button onClick={fixLast}>Corregir última serie</button>
     </section>
@@ -80,6 +92,8 @@ export function Today({ data, setData, date }: ScreenProps) {
       setLastId(id)
       setVerdict(`${ex.name}: ${verdictText(progress(ex, d.log))}`)
     }
+    const nextId = currentExercise(d, date, order)
+    if (nextId) startRest(ex.rest, `Sigue: ${data.exercises[nextId].name}`).then(setRestEnd)
   }
 
   function skip() {
@@ -128,7 +142,27 @@ export function Today({ data, setData, date }: ScreenProps) {
           </li>
         ))}
       </ol>
+      {rest}
       <button class="skip" onClick={skip}>Saltar</button>
     </section>
+  )
+}
+
+function Rest({ end, onSkip }: { end: number; onSkip: () => void }) {
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => {
+      tick(n => n + 1)
+      if (Date.now() >= end) clearInterval(t)
+    }, 250)
+    return () => clearInterval(t)
+  }, [end])
+  const left = Math.ceil((end - Date.now()) / 1000)
+  if (left <= 0) return null
+  return (
+    <p class="rest">
+      Descanso {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}{' '}
+      <button onClick={onSkip}>Saltar descanso</button>
+    </p>
   )
 }
