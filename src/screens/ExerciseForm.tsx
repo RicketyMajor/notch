@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks'
+import { todayTarget } from '../engine/day'
 import { DEFAULT_METHODS, type Data, type Exercise, type Method, type Step } from '../engine/types'
 
 type Props = { data: Data; date: string; id: string | null; onDone: (ex: Exercise | null) => void }
@@ -9,12 +10,14 @@ const showSteps = (st: Step[]) => st.map(s => `${s.reps}×${s.sets}`).join(', ')
 
 export function ExerciseForm({ data, date, id, onDone }: Props) {
   const orig = id ? data.exercises[id] : null
+  const cur = orig ? todayTarget(orig, data.log, date) : null // posición actual según el historial
   const [ex, setEx] = useState<Exercise>(
     () =>
       orig ?? {
         id: crypto.randomUUID(), name: '', method: DEFAULT_METHODS.double, sets: 3, rest: 120, start: { date, weight: 20 },
       },
   )
+  const [pos, setPos] = useState({ weight: cur?.weight ?? ex.start.weight, step: cur?.step ?? 0 })
   const m = ex.method
   const setM = (p: Partial<Method>) => setEx({ ...ex, method: { ...m, ...p } as Method })
   const num = (label: string, v: number, on: (n: number) => void, step = 1) => (
@@ -25,8 +28,10 @@ export function ExerciseForm({ data, date, id, onDone }: Props) {
   )
 
   function save() {
-    // Cambiar de método reinicia el punto de partida a hoy; el log anterior queda como historial.
-    onDone(orig && m !== orig.method ? { ...ex, start: { ...ex.start, date } } : ex)
+    // Cambiar posición o método reinicia el punto de partida a hoy; el log anterior queda como historial.
+    const moved = !cur || pos.weight !== cur.weight || pos.step !== (cur.step ?? 0) || m !== orig?.method
+    const step = m.kind === 'tarraco' ? pos.step : undefined
+    onDone(moved ? { ...ex, start: { date, weight: pos.weight, step } } : ex)
   }
 
   return (
@@ -65,6 +70,14 @@ export function ExerciseForm({ data, date, id, onDone }: Props) {
           </label>
           {num('Sube por escalón (kg)', m.stepInc, n => setM({ stepInc: n }), 0.5)}
           {num('Sube por ciclo (kg)', m.cycleInc, n => setM({ cycleInc: n }), 0.5)}
+          <label>
+            Escalón actual
+            <select value={pos.step} onChange={e => setPos({ ...pos, step: Number(e.currentTarget.value) })}>
+              {m.steps.map((s, i) => (
+                <option value={i}>{i + 1}: {s.reps}×{s.sets}</option>
+              ))}
+            </select>
+          </label>
         </>
       )}
       {m.kind === 'bilbo' && (
@@ -73,6 +86,7 @@ export function ExerciseForm({ data, date, id, onDone }: Props) {
           {num('Umbral de reps', m.threshold, n => setM({ threshold: n }))}
         </>
       )}
+      {num('Peso actual (kg)', pos.weight, n => setPos({ ...pos, weight: n }), 0.5)}
       <button class="go" disabled={!ex.name.trim()} onClick={save}>Guardar</button>
       <button onClick={() => onDone(null)}>Cancelar</button>
     </section>
