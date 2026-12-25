@@ -87,6 +87,13 @@ export function ExerciseForm({ data, date, id, onDone }: Props) {
         </>
       )}
       {num('Peso actual (kg)', pos.weight, n => setPos({ ...pos, weight: n }), 0.5)}
+      <fieldset class="chips">
+        <legend>Descanso</legend>
+        {[60, 120, 180].map(sec => (
+          <button aria-pressed={ex.rest === sec} onClick={() => setEx({ ...ex, rest: sec })}>{sec / 60} min</button>
+        ))}
+        {num('segundos', ex.rest, n => setEx({ ...ex, rest: n }), 15)}
+      </fieldset>
       <button class="go" disabled={!ex.name.trim()} onClick={save}>Guardar</button>
       <button onClick={() => onDone(null)}>Cancelar</button>
     </section>
