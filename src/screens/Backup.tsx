@@ -2,9 +2,9 @@ import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { useState } from 'preact/hooks'
 import type { ScreenProps } from '../app'
-import { serialize } from '../backup'
+import { parseBackup, serialize } from '../backup'
 
-export function Backup({ data, date }: ScreenProps) {
+export function Backup({ data, setData, date }: ScreenProps) {
   const [msg, setMsg] = useState('')
   const name = `notch-${date}.json`
 
@@ -25,10 +25,30 @@ export function Backup({ data, date }: ScreenProps) {
     }
   }
 
+  async function importIt(e: Event) {
+    const input = e.currentTarget as HTMLInputElement
+    const file = input.files?.[0]
+    input.value = '' // permite volver a elegir el mismo archivo
+    if (!file) return
+    try {
+      const d = parseBackup(await file.text())
+      if (confirm('¿Reemplazar todos los datos por los del archivo?')) {
+        setData(d)
+        setMsg('Datos importados')
+      }
+    } catch (err) {
+      setMsg((err as Error).message)
+    }
+  }
+
   return (
     <section>
       <h1>Respaldo</h1>
       <button class="go" onClick={exportIt}>Exportar</button>
+      <label class="file">
+        Importar
+        <input type="file" accept="application/json,.json" onChange={importIt} />
+      </label>
       <p>{msg}</p>
     </section>
   )
