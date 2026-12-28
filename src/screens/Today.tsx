@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import type { ScreenProps } from '../app'
 import { currentExercise, entryOf, nextTrainingDay, todayTarget, weekdayOf } from '../engine/day'
 import { progress } from '../engine/progress'
-import { methodLabel, verdictText, WEEKDAYS } from '../engine/text'
+import { fmt, methodLabel, parseNum, verdictText, WEEKDAYS } from '../engine/text'
 import { editSet, logSet } from '../store'
 import { cancelRest, startRest } from '../timer'
 
@@ -112,11 +112,14 @@ export function Today({ data, setData, date }: ScreenProps) {
       <p class="method">{methodLabel(ex, t)}</p>
       <label class="weight">
         <input
-          type="number"
+          type="text"
           inputMode="decimal"
-          step="0.5"
-          value={w}
-          onChange={e => setWeight(Number(e.currentTarget.value))}
+          aria-label="Peso de hoy en kg"
+          value={fmt(w)}
+          onChange={e => {
+            const n = parseNum(e.currentTarget.value)
+            if (n !== null) setWeight(n)
+          }}
         />{' '}
         kg
       </label>

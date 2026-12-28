@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { fmt, methodLabel, verdictText } from './text'
+import { fmt, methodLabel, parseNum, verdictText } from './text'
 import { DEFAULT_METHODS, type Exercise } from './types'
 
 const tar: Exercise = {
@@ -21,4 +21,13 @@ it('words each verdict', () => {
   expect(verdictText({ ...s, verdict: 'repeat' })).toBe('Repites 70 kg × 8')
   expect(verdictText({ ...s, verdict: 'pr' })).toBe('¡PR! Nuevo ciclo: 70 kg × 8')
   expect(verdictText({ ...s, verdict: 'cycle-end' })).toBe('Fin de ciclo Bilbo → vuelves a 70 kg')
+})
+
+it('reads numbers typed with a comma or a dot, and rejects the rest', () => {
+  expect(parseNum('62,5')).toBe(62.5)
+  expect(parseNum(' 60.5 ')).toBe(60.5)
+  expect(parseNum('80')).toBe(80)
+  expect(parseNum('')).toBeNull()
+  expect(parseNum('6x')).toBeNull()
+  expect(parseNum('-5')).toBeNull()
 })

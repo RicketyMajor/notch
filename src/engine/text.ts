@@ -17,3 +17,10 @@ export function verdictText(s: State): string {
   if (s.verdict === 'cycle-end') return `Fin de ciclo Bilbo → vuelves a ${fmt(s.weight)} kg`
   return `Repites ${next}`
 }
+
+// Los teclados en español escriben "62,5"; un <input type="number"> lo dejaría vacío y se guardaría 0 kg.
+export function parseNum(s: string): number | null {
+  const t = s.trim().replace(',', '.')
+  const n = Number(t)
+  return t !== '' && Number.isFinite(n) && n >= 0 ? n : null
+}
