@@ -1,5 +1,7 @@
 import { useState } from 'preact/hooks'
-import { todayTarget } from '../engine/day'
+import { addDays, entryOf, todayTarget } from '../engine/day'
+import { fmt, parseNum } from '../engine/text'
+import { validExercise } from '../backup'
 import { DEFAULT_METHODS, type Data, type Exercise, type Method, type Step } from '../engine/types'
 
 type Props = { data: Data; date: string; id: string | null; onDone: (ex: Exercise | null) => void }
@@ -20,18 +22,28 @@ export function ExerciseForm({ data, date, id, onDone }: Props) {
   const [pos, setPos] = useState({ weight: cur?.weight ?? ex.start.weight, step: cur?.step ?? 0 })
   const m = ex.method
   const setM = (p: Partial<Method>) => setEx({ ...ex, method: { ...m, ...p } as Method })
-  const num = (label: string, v: number, on: (n: number) => void, step = 1) => (
+  const num = (label: string, v: number, on: (n: number) => void) => (
     <label>
       {label}
-      <input type="number" inputMode="decimal" step={step} value={v} onChange={e => on(Number(e.currentTarget.value))} />
+      <input
+        type="text"
+        inputMode="decimal"
+        value={fmt(v)}
+        onChange={e => {
+          const n = parseNum(e.currentTarget.value)
+          if (n !== null) on(n)
+        }}
+      />
     </label>
   )
 
-  function save() {
-    // Cambiar posición o método reinicia el punto de partida a hoy; el log anterior queda como historial.
-    const moved = !cur || pos.weight !== cur.weight || pos.step !== (cur.step ?? 0) || m !== orig?.method
-    const step = m.kind === 'tarraco' ? pos.step : undefined
-    onDone(moved ? { ...ex, start: { date, weight: pos.weight, step } } : ex)
+  // Cambiar posición, método o series reinicia el punto de partida; el log anterior queda como historial.
+  // Si hoy ya hubo series de este ejercicio, el nuevo punto de partida es mañana: si no, la sesión de hoy lo pisaría.
+  function result(): Exercise {
+    const moved = !cur || pos.weight !== cur.weight || pos.step !== (cur.step ?? 0) || m !== orig?.method || ex.sets !== orig?.sets
+    if (!moved) return ex
+    const from = orig && entryOf(data.log, date, orig.id) ? addDays(date, 1) : date
+    return { ...ex, start: { date: from, weight: pos.weight, step: m.kind === 'tarraco' ? pos.step : undefined } }
   }
 
   return (
@@ -55,7 +67,7 @@ export function ExerciseForm({ data, date, id, onDone }: Props) {
         <>
           {num('Reps mín.', m.rmin, n => setM({ rmin: n }))}
           {num('Reps máx.', m.rmax, n => setM({ rmax: n }))}
-          {num('Sube (kg)', m.inc, n => setM({ inc: n }), 0.5)}
+          {num('Sube (kg)', m.inc, n => setM({ inc: n }))}
           {num('Series', ex.sets, n => setEx({ ...ex, sets: n }))}
         </>
       )}
@@ -68,8 +80,8 @@ export function ExerciseForm({ data, date, id, onDone }: Props) {
               if (steps.length) setM({ steps })
             }} />
           </label>
-          {num('Sube por escalón (kg)', m.stepInc, n => setM({ stepInc: n }), 0.5)}
-          {num('Sube por ciclo (kg)', m.cycleInc, n => setM({ cycleInc: n }), 0.5)}
+          {num('Sube por escalón (kg)', m.stepInc, n => setM({ stepInc: n }))}
+          {num('Sube por ciclo (kg)', m.cycleInc, n => setM({ cycleInc: n }))}
           <label>
             Escalón actual
             <select value={pos.step} onChange={e => setPos({ ...pos, step: Number(e.currentTarget.value) })}>
@@ -82,19 +94,19 @@ export function ExerciseForm({ data, date, id, onDone }: Props) {
       )}
       {m.kind === 'bilbo' && (
         <>
-          {num('Sube (kg)', m.inc, n => setM({ inc: n }), 0.5)}
+          {num('Sube (kg)', m.inc, n => setM({ inc: n }))}
           {num('Umbral de reps', m.threshold, n => setM({ threshold: n }))}
         </>
       )}
-      {num('Peso actual (kg)', pos.weight, n => setPos({ ...pos, weight: n }), 0.5)}
+      {num('Peso actual (kg)', pos.weight, n => setPos({ ...pos, weight: n }))}
       <fieldset class="chips">
         <legend>Descanso</legend>
         {[60, 120, 180].map(sec => (
           <button aria-pressed={ex.rest === sec} onClick={() => setEx({ ...ex, rest: sec })}>{sec / 60} min</button>
         ))}
-        {num('segundos', ex.rest, n => setEx({ ...ex, rest: n }), 15)}
+        {num('segundos', ex.rest, n => setEx({ ...ex, rest: n }))}
       </fieldset>
-      <button class="go" disabled={!ex.name.trim()} onClick={save}>Guardar</button>
+      <button class="go" disabled={!validExercise(result())} onClick={() => onDone(result())}>Guardar</button>
       <button onClick={() => onDone(null)}>Cancelar</button>
     </section>
   )
