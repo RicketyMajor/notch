@@ -4,6 +4,8 @@ import { currentExercise, entryOf, nextTrainingDay, todayTarget, weekdayOf } fro
 import { progress } from '../engine/progress'
 import { fmt, methodLabel, parseNum, verdictText, WEEKDAYS } from '../engine/text'
 import { editSet, logSet } from '../store'
+import type { State } from '../engine/types'
+import { Check, Minus, Plus } from '../icons'
 import { cancelRest, startRest } from '../timer'
 
 export function Today({ data, setData, date }: ScreenProps) {
@@ -12,7 +14,7 @@ export function Today({ data, setData, date }: ScreenProps) {
   const [order, setOrder] = useState(day.exercises)
   const [reps, setReps] = useState<number | null>(null)
   const [weight, setWeight] = useState<number | null>(null) // peso de hoy, si se cambió
-  const [verdict, setVerdict] = useState<string | null>(null)
+  const [verdict, setVerdict] = useState<{ name: string; s: State } | null>(null)
   const [editing, setEditing] = useState<number | null>(null) // serie que se corrige
   const [focus, setFocus] = useState<string | null>(null) // ejercicio terminado que se vuelve a abrir
   const [lastId, setLastId] = useState<string | null>(null) // último ejercicio terminado
@@ -47,10 +49,11 @@ export function Today({ data, setData, date }: ScreenProps) {
   )
   if (verdict) return (
     <section class="center">
-      <p class="verdict">{verdict}</p>
+      <p class="muted">{verdict.name}</p>
+      <p class={`verdict ${verdict.s.verdict}`}>{verdictText(verdict.s)}</p>
       {rest}
       <button class="go" onClick={() => setVerdict(null)}>Siguiente</button>
-      <button onClick={fixLast}>Corregir última serie</button>
+      <button class="ghost" onClick={fixLast}>Corregir última serie</button>
     </section>
   )
   if (!id) return (
@@ -80,7 +83,7 @@ export function Today({ data, setData, date }: ScreenProps) {
       reset()
       if (focus) {
         setFocus(null)
-        setVerdict(`${ex.name}: ${verdictText(progress(ex, d.log))}`)
+        setVerdict({ name: ex.name, s: progress(ex, d.log) })
       }
       return
     }
@@ -90,7 +93,7 @@ export function Today({ data, setData, date }: ScreenProps) {
     if (sets.length + 1 >= t.sets) {
       setWeight(null)
       setLastId(id)
-      setVerdict(`${ex.name}: ${verdictText(progress(ex, d.log))}`)
+      setVerdict({ name: ex.name, s: progress(ex, d.log) })
     }
     const nextId = currentExercise(d, date, order)
     if (nextId) startRest(ex.rest, `Sigue: ${data.exercises[nextId].name}`).then(setRestEnd)
@@ -104,13 +107,14 @@ export function Today({ data, setData, date }: ScreenProps) {
 
   return (
     <section class="today">
-      <header>
+      <header class="bar">
         <span>{WEEKDAYS[wd]} · {day.name}</span>
         <span>{doneCount + 1}/{order.length}</span>
       </header>
       <h1>{ex.name}</h1>
-      <p class="method">{methodLabel(ex, t)}</p>
-      <label class="weight">
+      <div class="meta">
+        <span class="tag">{methodLabel(ex, t)}</span>
+        <label class="weight">
         <input
           type="text"
           inputMode="decimal"
@@ -122,21 +126,22 @@ export function Today({ data, setData, date }: ScreenProps) {
           }}
         />{' '}
         kg
-      </label>
+        </label>
+      </div>
       <p class="set">
         {editing !== null ? `Corrigiendo serie ${k + 1}` : `Serie ${k + 1} de ${t.sets}`}
-        {t.reference[k] != null && <span> · vez pasada: {t.reference[k]}</span>}
+        {t.reference[k] != null && <span class="muted"> · vez pasada {t.reference[k]}</span>}
       </p>
       <div class="stepper">
-        <button aria-label="menos" onClick={() => setReps(Math.max(0, r - 1))}>−</button>
-        <output>{r}</output>
-        <button aria-label="más" onClick={() => setReps(r + 1)}>+</button>
+        <button aria-label="Una repetición menos" onClick={() => setReps(Math.max(0, r - 1))}><Minus /></button>
+        <output aria-live="polite" aria-label="Repeticiones">{r}</output>
+        <button aria-label="Una repetición más" onClick={() => setReps(r + 1)}><Plus /></button>
       </div>
-      <button class="go" onClick={confirm}>✓ listo</button>
+      <button class="go" onClick={confirm}><Check /> {editing !== null ? 'Corregir' : 'Listo'}</button>
       <ol class="chips">
         {Array.from({ length: t.sets }, (_, i) => (
           <li>
-            <button disabled={i >= sets.length} onClick={() => {
+            <button class={i === k ? 'on' : i < sets.length ? 'done' : ''} disabled={i >= sets.length} onClick={() => {
                 setEditing(i)
                 setReps(null)
               }}>
@@ -146,7 +151,7 @@ export function Today({ data, setData, date }: ScreenProps) {
         ))}
       </ol>
       {rest}
-      <button class="skip" onClick={skip}>Saltar</button>
+      <button class="ghost skip" onClick={skip}>Saltar ejercicio</button>
     </section>
   )
 }
@@ -163,9 +168,10 @@ function Rest({ end, onSkip }: { end: number; onSkip: () => void }) {
   const left = Math.ceil((end - Date.now()) / 1000)
   if (left <= 0) return null
   return (
-    <p class="rest">
-      Descanso {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}{' '}
-      <button onClick={onSkip}>Saltar descanso</button>
+    <p class="rest" role="timer">
+      <span>Descanso</span>
+      <span class="clock">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
+      <button class="ghost" onClick={onSkip}>Saltar</button>
     </p>
   )
 }
