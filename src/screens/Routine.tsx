@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks'
 import type { ScreenProps } from '../app'
 import { WEEKDAYS } from '../engine/text'
 import { putDay, putExercise } from '../store'
+import { Back, Close, Down, Plus, Up } from '../icons'
 import { ExerciseForm } from './ExerciseForm'
 
 const ORDER = [1, 2, 3, 4, 5, 6, 0] // la semana empieza el lunes
@@ -16,8 +17,11 @@ export function Routine({ data, setData, date }: ScreenProps) {
       <ul class="list">
         {ORDER.map(i => (
           <li>
-            <button onClick={() => setWd(i)}>
-              {WEEKDAYS[i]} — {data.week[i].name || 'Descanso'} ({data.week[i].exercises.length})
+            <button class="row" onClick={() => setWd(i)}>
+              <span>{WEEKDAYS[i]}</span>
+              <span class="muted">
+                {data.week[i].exercises.length ? `${data.week[i].name || 'Sin nombre'} · ${data.week[i].exercises.length}` : 'Descanso'}
+              </span>
             </button>
           </li>
         ))}
@@ -54,26 +58,27 @@ export function Routine({ data, setData, date }: ScreenProps) {
 
   return (
     <section>
-      <button onClick={() => setWd(null)}>← Días</button>
+      <button class="ghost back" onClick={() => setWd(null)}><Back /> Días</button>
       <h1>{WEEKDAYS[wd]}</h1>
       <input
+        aria-label="Nombre del día"
         placeholder="Nombre del día (ej. Pecho-Espalda)"
         value={day.name}
         onInput={e => setData(putDay(data, wd, { ...day, name: e.currentTarget.value }))}
       />
       <ol class="list">
         {day.exercises.map((id, i) => (
-          <li>
-            <button onClick={() => setForm(id)}>{data.exercises[id].name}</button>
-            <button aria-label="subir" onClick={() => move(i, -1)}>↑</button>
-            <button aria-label="bajar" onClick={() => move(i, 1)}>↓</button>
-            <button aria-label="quitar" onClick={() => setList(day.exercises.filter((_, k) => k !== i))}>✕</button>
+          <li class="item">
+            <button class="row" onClick={() => setForm(id)}>{data.exercises[id].name}</button>
+            <button class="icon" aria-label={`Subir ${data.exercises[id].name}`} disabled={i === 0} onClick={() => move(i, -1)}><Up /></button>
+            <button class="icon" aria-label={`Bajar ${data.exercises[id].name}`} disabled={i === day.exercises.length - 1} onClick={() => move(i, 1)}><Down /></button>
+            <button class="icon" aria-label={`Quitar ${data.exercises[id].name} de este día`} onClick={() => setList(day.exercises.filter((_, k) => k !== i))}><Close /></button>
           </li>
         ))}
       </ol>
-      <button class="go" onClick={() => setForm('new')}>+ Ejercicio nuevo</button>
+      <button class="go" onClick={() => setForm('new')}><Plus /> Ejercicio nuevo</button>
       {others.length > 0 && (
-        <select value="" onChange={e => setList([...day.exercises, e.currentTarget.value])}>
+        <select aria-label="Agregar un ejercicio existente" value="" onChange={e => setList([...day.exercises, e.currentTarget.value])}>
           <option value="">+ Agregar uno existente</option>
           {others.map(e => <option value={e.id}>{e.name}</option>)}
         </select>
