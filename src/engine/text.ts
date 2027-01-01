@@ -1,6 +1,9 @@
 import type { Exercise, State } from './types'
 
 export const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
+// '2026-12-03' → 'jue, 3 dic'
+export const shortDate = (date: string) =>
+  new Date(`${date}T12:00`).toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' })
 export const fmt = (n: number) => n.toLocaleString('es-CL', { maximumFractionDigits: 2 })
 
 export function methodLabel(ex: Exercise, s: State): string {

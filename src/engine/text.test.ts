@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { fmt, methodLabel, parseNum, verdictText } from './text'
+import { fmt, methodLabel, parseNum, shortDate, verdictText } from './text'
 import { DEFAULT_METHODS, type Exercise } from './types'
 
 const tar: Exercise = {
@@ -31,3 +31,5 @@ it('reads numbers typed with a comma or a dot, and rejects the rest', () => {
   expect(parseNum('6x')).toBeNull()
   expect(parseNum('-5')).toBeNull()
 })
+
+it('shows dates short, in Spanish', () => expect(shortDate('2026-12-03')).toBe('jue, 3 dic'))
