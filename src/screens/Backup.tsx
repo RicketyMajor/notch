@@ -44,12 +44,13 @@ export function Backup({ data, setData, date }: ScreenProps) {
   return (
     <section>
       <h1>Respaldo</h1>
+      <p class="muted">Tus datos viven solo en este teléfono. Exporta un archivo de vez en cuando para no perderlos.</p>
       <button class="go" onClick={exportIt}>Exportar</button>
-      <label class="file">
+      <label class="file button">
         Importar
         <input type="file" accept="application/json,.json" onChange={importIt} />
       </label>
-      <p>{msg}</p>
+      <p class="status" role="status">{msg}</p>
     </section>
   )
 }
